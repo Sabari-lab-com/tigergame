@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vandalur Tiger Escape - Endless Runner</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            background-color: #161b18;
+            color: #f4f1ea;
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            padding: 12px;
+            background-image: radial-gradient(circle at 50% 30%, #243328 0%, #111613 100%);
+        }
+
+        /* Header Title */
+        .game-header {
+            text-align: center;
+            margin-bottom: 14px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .game-header h1 {
+            font-size: clamp(1.5rem, 3.5vw, 2.3rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #ff9900, #ffcc33, #ff7700);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 18px rgba(255, 136, 0, 0.25);
+        }
+
+        .game-header p {
+            font-size: 0.95rem;
+            color: #9cb3a4;
+            letter-spacing: 0.5px;
+            margin-top: 2px;
+        }
+
+        /* Main Chrome-Dino proportioned Viewport Frame */
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 920px;
+            aspect-ratio: 3 / 1;
+            min-height: 210px;
+            max-height: 320px;
+            background: #e8f1eb;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 3px #34493b;
+            cursor: pointer;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD Top Right Scoreboard (Classic Dino Style) */
+        .hud-scores {
+            position: absolute;
+            top: 14px;
+            right: 18px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(0.68rem, 1.5vw, 0.9rem);
+            color: #1f2e24;
+            background: rgba(255, 255, 255, 0.68);
+            backdrop-filter: blur(4px);
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            gap: 14px;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            z-index: 5;
+        }
+
+        .hud-zone {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 800;
+            font-size: clamp(0.78rem, 1.4vw, 0.95rem);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #ffffff;
+            background: rgba(24, 48, 34, 0.78);
+            padding: 5px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.2);
+            pointer-events: none;
+            z-index: 5;
+            transition: background 0.4s ease;
+        }
+
+        /* Overlay Screens (Start & Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(14, 24, 18, 0.62);
+            backdrop-filter: blur(3px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 16px;
+            z-index: 10;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .overlay-title {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(1rem, 2.5vw, 1.55rem);
+            color: #ffb703;
+            text-shadow: 2px 3px 0px #1a1200;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .overlay-sub {
+            font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+            color: #eef5f0;
+            max-width: 540px;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .action-btn {
+            font-family: 'Press Start 2P', monospace;
+            font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+            background: linear-gradient(180deg, #ff9e00 0%, #e65100 100%);
+            color: #fff;
+            border: 2px solid #ffe082;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #8a2c00, 0 8px 20px rgba(0,0,0,0.45);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .action-btn:hover {
+            filter: brightness(1.08);
+        }
+
+        .action-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #8a2c00, 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        /* External Controls Bar */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-top: 16px;
+            width: 100%;
+            max-width: 920px;
+        }
+
+        .ctrl-btn {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 11px 24px;
+            border-radius: 10px;
+            border: 2px solid #486652;
+            background: linear-gradient(180deg, #2b3d31 0%, #1d2921 100%);
+            color: #e6f2ea;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #101712;
+            transition: all 0.12s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ctrl-btn:active, .ctrl-btn.active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #101712;
+            border-color: #ff9e00;
+            color: #ffb703;
+        }
+
+        .ctrl-btn.jump-btn {
+            border-color: #d97706;
+            background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+            box-shadow: 0 4px 0 #451a03;
+        }
+
+        .key-hint {
+            font-size: 0.78rem;
+            background: rgba(0,0,0,0.35);
+            padding: 2px 7px;
+            border-radius: 5px;
+            color: #cbd5e1;
+        }
+
+        .sound-toggle {
+            padding: 11px 16px;
+        }
+
+        /* Name Input & Leaderboard Styling */
+        .name-entry-box {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .player-input {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+            font-size: 1.05rem;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 2px solid #ffb703;
+            background: rgba(15, 25, 19, 0.92);
+            color: #ffffff;
+            outline: none;
+            width: 210px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .player-input::placeholder {
+            color: #9cb3a4;
+            font-size: 0.9rem;
+        }
+
+        .leaderboard-panel {
+            margin-top: 14px;
+            width: 100%;
+            max-width: 920px;
+            background: rgba(20, 31, 24, 0.85);
+            border: 2px solid #34493b;
+            border-radius: 12px;
+            padding: 10px 18px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+        .lb-header {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.72rem;
+            color: #ffb703;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .lb-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+
+        .lb-item {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .lb-rank-1 { border-color: #fbbf24; color: #fde047; }
+        .lb-rank-2 { border-color: #cbd5e1; color: #e2e8f0; }
+        .lb-rank-3 { border-color: #d97706; color: #fdba74; }
+
+        .lb-score {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.68rem;
+            color: #ffffff;
+        }
+
+        .record-banner {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.7rem;
+            color: #4ade80;
+            margin-bottom: 8px;
+            min-height: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-header">
+        <h1>Vandalur Tiger Escape</h1>
+        <p>Outrun the Forest Rangers from Arignar Anna Zoological Park through Vandalur Road &amp; Rural Villages</p>
+    </div>
+
+    <!-- Main Game Frame (Chrome Dino Wide Aspect Ratio) -->
+    <div class="game-wrapper" id="gameContainer">
+        <div class="hud-zone" id="zoneBadge">ZONE: VANDALUR ZOO PERIMETER</div>
+        <div class="hud-scores">
+            <span id="hiScoreDisplay">HI 00000</span>
+            <span id="scoreDisplay">00000</span>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start Screen -->
+        <div class="overlay-screen" id="startOverlay">
+            <div class="overlay-title">ESCAPE FROM VANDALUR!</div>
+            <div class="overlay-sub" id="startSubText">
+                Enter your runner name for the Vandalur Leaderboard, then leap over obstacles and outrun the Forest Rangers!
+            </div>
+            <div class="name-entry-box" id="nameEntryBox">
+                <input type="text" id="playerNameInput" class="player-input" maxlength="12" placeholder="ENTER YOUR NAME" autocomplete="off" />
+            </div>
+            <button class="action-btn" id="startBtn">START RUN (SPACE)</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="overlay-screen hidden" id="gameOverOverlay">
+            <div class="overlay-title">TRANQUILIZED &amp; CAPTURED!</div>
+            <div class="record-banner" id="newRecordBanner"></div>
+            <div class="overlay-sub" id="finalStats">Distance Covered: 0m</div>
+            <button class="action-btn" id="restartBtn">RUN AGAIN (SPACE)</button>
+        </div>
+    </div>
+
+    <!-- Top 3 Leaderboard Strip -->
+    <div class="leaderboard-panel">
+        <div class="lb-header">🏆 TOP 3 ESCAPEES</div>
+        <div class="lb-list" id="leaderboardList"></div>
+    </div>
+
+    <!-- Tactile Controls Row Outside Canvas -->
+    <div class="controls-bar">
+        <button class="ctrl-btn jump-btn" id="btnJump">
+            <span>JUMP / LEAP</span>
+            <span class="key-hint">SPACE / ↑ / TAP</span>
+        </button>
+        <button class="ctrl-btn" id="btnDuck">
+            <span>CROUCH / SLINK</span>
+            <span class="key-hint">↓ / HOLD</span>
+        </button>
+        <button class="ctrl-btn sound-toggle" id="btnSound" title="Toggle WebAudio SFX">
+            <span id="soundIcon">🔊 SFX ON</span>
+        </button>
+    </div>
+
+    <script>
+        /**
+         * VANDALUR TIGER ESCAPE - Endless Runner
+         * Pure HTML5 Canvas, CSS3 & Vanilla JavaScript
+         * Features:
+         * - Authentic Chrome-Dino physics, hitbox forgiveness, progressive speed & spawn scaling
+         * - Articulated skeletal kinematics for a realistic bounding Bengal Tiger (head, jaw, spine flex, 4 multi-jointed legs, S-curve tail, stripes)
+         * - Articulated sprinting Forest Guard Officer in khaki uniform pursuing on the left edge with dynamic proximity tension
+         * - 3 Seamless Environmental Biomes: Vandalur Zoo Forest -> Vandalur-Kelambakkam Highway -> Tamil Nadu Rural Village
+         * - Procedural Web Audio Synthesizer (footsteps, tiger roar/grunt, jump whoosh, capture whistle)
+         */
+
+        (function () {
+            'use strict';
+
+            // --- DOM ELEMENTS ---
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const gameContainer = document.getElementById('gameContainer');
+            const startOverlay = document.getElementById('startOverlay');
+            const gameOverOverlay = document.getElementById('gameOverOverlay');
+            const startBtn = document.getElementById('startBtn');
+            const restartBtn = document.getElementById('restartBtn');
+            const scoreDisplay = document.getElementById('scoreDisplay');
+            const hiScoreDisplay = document.getElementById('hiScoreDisplay');
+            const zoneBadge = document.getElementById('zoneBadge');
+            const finalStats = document.getElementById('finalStats');
+            const newRecordBanner = document.getElementById('newRecordBanner');
+            const playerNameInput = document.getElementById('playerNameInput');
+            const nameEntryBox = document.getElementById('nameEntryBox');
+            const startSubText = document.getElementById('startSubText');
+            const leaderboardList = document.getElementById('leaderboardList');
+            const btnJump = document.getElementById('btnJump');
+            const btnDuck = document.getElementById('btnDuck');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+
+            // --- LOGICAL RESOLUTION (Chrome Dino Proportions) ---
+            const LOGICAL_WIDTH = 900;
+            const LOGICAL_HEIGHT = 300;
+            const GROUND_Y = 252;
+
+            // --- WEB AUDIO SYNTHESIZER (Zero External Assets) ---
+            const SoundFX = {
+                ctx: null,
+                enabled: true,
+                init() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                },
+                playJump() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                },
+                playStep() {
+                    if (!this.enabled || !this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(85, now);
+                    osc.frequency.exponentialRampToValueAtTime(35, now + 0.045);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                },
+                playMilestone() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        gain.gain.setValueAtTime(0.12, now + idx * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.18);
+                    });
+                },
+                playCrash() {
+                    if (!this.enabled) return;
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    // Low tiger growl + ranger whistle
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.linearRampToValueAtTime(55, now + 0.35);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.38);
+                }
+            };
+
+            // --- GAME STATE ---
+            const STATE = {
+                IDLE: 0,
+                PLAYING: 1,
+                GAMEOVER: 2
+            };
+
+            let currentState = STATE.IDLE;
+            let score = 0;
+
+            /**
+             * STATIC DEFAULT LEADERBOARD & PERSISTENT RECORD STORAGE
+             * On GitHub Pages (static hosting without a backend database), this array holds
+             * the baseline Top 3 records and syncs seamlessly with browser storage & URL state
+             * so any new record beaten by a player stays permanently saved until beaten again.
+             */
+            const DEFAULT_TOP_THREE = [
+                { name: 'RANGER_KAVIN', score: 0 },
+                { name: 'ARJUN_TN', score: 0 },
+                { name: 'PRIYA_VDR', score: 0 }
+            ];
+
+            let leaderboard = [];
+            try {
+                const savedLB = localStorage.getItem('vandalur_tiger_top3_v2');
+                if (savedLB) {
+                    leaderboard = JSON.parse(savedLB);
+                } else {
+                    leaderboard = JSON.parse(JSON.stringify(DEFAULT_TOP_THREE));
+                }
+            } catch (e) {
+                leaderboard = JSON.parse(JSON.stringify(DEFAULT_TOP_THREE));
+            }
+
+            // Also check if a shared GitHub Pages URL hash carries a beaten record (#top=NAME:SCORE)
+            try {
+                if (window.location.hash.startsWith('#top=')) {
+                    const parts = decodeURIComponent(window.location.hash.slice(5)).split(':');
+                    if (parts.length === 2 && !isNaN(parseInt(parts[1], 10))) {
+                        recordNewScore(parts[0], parseInt(parts[1], 10), false);
+                    }
+                }
+            } catch (e) {}
+
+            // Session-scoped player name: asked once before starting, remembered until browser refresh
+            let sessionPlayerName = '';
+            let highScore = leaderboard.length > 0 ? leaderboard[0].score : 0;
+
+            function saveLeaderboard() {
+                leaderboard.sort((a, b) => b.score - a.score);
+                leaderboard = leaderboard.slice(0, 3);
+                highScore = leaderboard[0] ? leaderboard[0].score : 0;
+                try {
+                    localStorage.setItem('vandalur_tiger_top3_v2', JSON.stringify(leaderboard));
+                } catch (e) {}
+                // Update URL hash with #1 champion so link shares preserve the standing record on GitHub Pages
+                if (leaderboard[0] && leaderboard[0].score > 0) {
+                    try {
+                        history.replaceState(null, '', `#top=${encodeURIComponent(leaderboard[0].name)}:${leaderboard[0].score}`);
+                    } catch (e) {}
+                }
+                renderLeaderboard();
+            }
+
+            function recordNewScore(playerName, newScore, updateHash = true) {
+                const cleanName = (playerName || 'TIGER_RUN').trim().toUpperCase().slice(0, 12) || 'TIGER_RUN';
+                const finalScore = Math.floor(newScore);
+                if (finalScore <= 0) return false;
+
+                const prevTop = leaderboard[0] ? leaderboard[0].score : 0;
+                const existingIdx = leaderboard.findIndex(entry => entry.name === cleanName);
+
+                if (existingIdx !== -1) {
+                    if (finalScore > leaderboard[existingIdx].score) {
+                        leaderboard[existingIdx].score = finalScore;
+                    }
+                } else {
+                    leaderboard.push({ name: cleanName, score: finalScore });
+                }
+
+                leaderboard.sort((a, b) => b.score - a.score);
+                leaderboard = leaderboard.slice(0, 3);
+                highScore = leaderboard[0] ? leaderboard[0].score : 0;
+
+                if (updateHash) {
+                    saveLeaderboard();
+                } else {
+                    renderLeaderboard();
+                }
+                return finalScore > prevTop;
+            }
+
+            function renderLeaderboard() {
+                if (!leaderboardList) return;
+                leaderboardList.innerHTML = '';
+                const medals = ['🥇 #1', '🥈 #2', '🥉 #3'];
+                for (let i = 0; i < 3; i++) {
+                    const entry = leaderboard[i] || { name: '---', score: 0 };
+                    const div = document.createElement('div');
+                    div.className = `lb-item lb-rank-${i + 1}`;
+                    div.innerHTML = `
+                        <span>${medals[i]}</span>
+                        <span>${entry.name}</span>
+                        <span class="lb-score">${String(entry.score).padStart(5, '0')}m</span>
+                    `;
+                    leaderboardList.appendChild(div);
+                }
+            }
+
+            // Slower initial speed with smooth linear progression
+            const INITIAL_SPEED = 4.5;
+            const MAX_SPEED = 13.5;
+            const LINEAR_ACCEL_PER_SEC = 0.085; // Gradual linear speed increase per second
+            let gameSpeed = INITIAL_SPEED;
+            let distanceTraveled = 0;
+            let lastMilestone = 0;
+            let frameCount = 0;
+            let lastTime = 0;
+            let screenShake = 0;
+
+            // Biome Interpolation (0 = Vandalur Zoo Forest, 1 = Vandalur Road, 2 = Rural Areas)
+            let currentBiome = 0;
+            let biomeBlend = 0; // Smooth transition factor 0..1
+
+            const BIOMES = [
+                {
+                    name: 'ZONE 1: VANDALUR ZOO FOREST',
+                    badgeColor: 'rgba(22, 66, 38, 0.85)',
+                    skyTop: '#9ad1b3',
+                    skyBottom: '#e5f4ea',
+                    sunColor: '#fff5cc',
+                    farHill: '#5a8f71',
+                    midTree: '#2d5e41',
+                    groundTop: '#4e3b2c',
+                    groundMain: '#38291e',
+                    roadStripe: '#6e5641'
+                },
+                {
+                    name: 'ZONE 2: VANDALUR - KELAMBAKKAM ROAD',
+                    badgeColor: 'rgba(55, 65, 81, 0.88)',
+                    skyTop: '#8ecae6',
+                    skyBottom: '#edf6f9',
+                    sunColor: '#ffe169',
+                    farHill: '#6c8a99',
+                    midTree: '#3d6b52',
+                    groundTop: '#4b5563',
+                    groundMain: '#272b33',
+                    roadStripe: '#facc15'
+                },
+                {
+                    name: 'ZONE 3: RURAL TAMIL NADU VILLAGES',
+                    badgeColor: 'rgba(120, 68, 22, 0.88)',
+                    skyTop: '#f4a261',
+                    skyBottom: '#fefae0',
+                    sunColor: '#ffbe0b',
+                    farHill: '#9c7a54',
+                    midTree: '#588157',
+                    groundTop: '#9c6644',
+                    groundMain: '#7f4f24',
+                    roadStripe: '#ddb892'
+                }
+            ];
+
+            // --- COLOR LERP UTILITY ---
+            function lerpColor(hexA, hexB, t) {
+                const a = parseInt(hexA.slice(1), 16);
+                const b = parseInt(hexB.slice(1), 16);
+                const rA = (a >> 16) & 255, gA = (a >> 8) & 255, bA = a & 255;
+                const rB = (b >> 16) & 255, gB = (b >> 8) & 255, bB = b & 255;
+                const r = Math.round(rA + (rB - rA) * t);
+                const g = Math.round(gA + (gB - gA) * t);
+                const bl = Math.round(bA + (bB - bA) * t);
+                return `rgb(${r},${g},${bl})`;
+            }
+
+            // --- PARTICLES (Dust Puffs & Leaves) ---
+            const particles = [];
+            function spawnDust(x, y, count, color = 'rgba(130, 110, 88, 0.55)') {
+                for (let i = 0; i < count; i++) {
+                    particles.push({
+                        x: x + (Math.random() - 0.5) * 14,
+                        y: y - Math.random() * 6,
+                        vx: -gameSpeed * (0.3 + Math.random() * 0.4),
+                        vy: -0.6 - Math.random() * 1.6,
+                        radius: 2.5 + Math.random() * 4,
+                        alpha: 0.75,
+                        color
+                    });
+                }
+            }
+
+            // --- TIGER ENTITY (Articulated Realistic Bengal Tiger) ---
+            const tiger = {
+                x: 195,
+                y: GROUND_Y,
+                vy: 0,
+                width: 86,
+                height: 48,
+                gravity: 0.68,
+                jumpForce: -13.4,
+                isGrounded: true,
+                isDucking: false,
+                runPhase: 0,
+                stumbleTimer: 0,
+
+                reset() {
+                    this.x = 195;
+                    this.y = GROUND_Y;
+                    this.vy = 0;
+                    this.isGrounded = true;
+                    this.isDucking = false;
+                    this.runPhase = 0;
+                    this.stumbleTimer = 0;
+                },
+
+                jump() {
+                    if (this.isGrounded) {
+                        this.vy = this.jumpForce;
+                        this.isGrounded = false;
+                        this.isDucking = false;
+                        SoundFX.playJump();
+                        spawnDust(this.x + 25, GROUND_Y, 7);
+                    }
+                },
+
+                setDuck(ducking) {
+                    if (ducking && !this.isGrounded) {
+                        // Fast-fall drop like Chrome Dino!
+                        this.vy += 1.35;
+                    }
+                    this.isDucking = ducking && this.isGrounded;
+                },
+
+                update(dt) {
+                    // Vertical physics
+                    if (!this.isGrounded) {
+                        this.vy += this.gravity * dt;
+                        this.y += this.vy * dt;
+                        if (this.y >= GROUND_Y) {
+                            this.y = GROUND_Y;
+                            this.vy = 0;
+                            this.isGrounded = true;
+                            spawnDust(this.x + 40, GROUND_Y, 6);
+                            SoundFX.playStep();
+                        }
+                    }
+
+                    // Gallop stride cycle synced to ground speed
+                    const prevPhase = this.runPhase;
+                    if (this.isGrounded) {
+                        this.runPhase += (gameSpeed * 0.052) * dt;
+                        // Trigger footstep audio & dust at stride impact points
+                        if (Math.floor(prevPhase / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
+                            spawnDust(this.x + 15, GROUND_Y, 2);
+                            if (currentState === STATE.PLAYING) SoundFX.playStep();
+                        }
+                    } else {
+                        // Mid-air suspended leap pose
+                        this.runPhase = this.vy < 0 ? 0.65 : 2.35;
+                    }
+                },
+
+                // Forgiving tight bounding box for fair gameplay
+                getHitbox() {
+                    if (this.isDucking) {
+                        return {
+                            x: this.x + 14,
+                            y: this.y - 26,
+                            w: 66,
+                            h: 24
+                        };
+                    }
+                    return {
+                        x: this.x + 16,
+                        y: this.y - 42,
+                        w: 58,
+                        h: 38
+                    };
+                },
+
+                draw(ctx) {
+                    ctx.save();
+                    const phase = this.runPhase;
+                    const crouchOffset = this.isDucking ? 14 : 0;
+
+                    // Dynamic spine arch & pitch during gallop or jump
+                    let spineFlex = this.isGrounded ? Math.sin(phase * 2) * 4.5 : (this.vy < 0 ? -6 : 4.5);
+                    let bodyPitch = !this.isGrounded ? Math.max(-0.28, Math.min(0.25, this.vy * 0.022)) : (this.isDucking ? 0.06 : Math.sin(phase * 2) * 0.05);
+
+                    // Ground contact shadow
+                    const heightAboveGround = Math.max(0, GROUND_Y - this.y);
+                    const shadowScale = Math.max(0.35, 1 - heightAboveGround / 160);
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x + 44, GROUND_Y + 2, 43 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Translate to Tiger hip-center pivot
+                    const pivotX = this.x + 42;
+                    const pivotY = this.y - 26 + crouchOffset + (this.isGrounded ? Math.abs(Math.cos(phase)) * -3.5 : 0);
+                    ctx.translate(pivotX, pivotY);
+                    ctx.rotate(bodyPitch);
+
+                    // --- 1. FAR-SIDE LEGS (Darker shaded orange for depth) ---
+                    this.drawLeg(ctx, -22, 4, phase + Math.PI, '#c95b0c', '#9e4305', true);  // Far Hind Leg
+                    this.drawLeg(ctx, 22, 4, phase + Math.PI * 0.85, '#c95b0c', '#9e4305', false); // Far Front Leg
+
+                    // --- 2. ARTICULATED S-CURVE TAIL ---
+                    ctx.save();
+                    ctx.translate(-34, -4);
+                    const tailWave1 = Math.sin(phase * 1.5) * 11;
+                    const tailWave2 = Math.cos(phase * 1.5 - 0.8) * 15;
+                    ctx.strokeStyle = '#e86f15';
+                    ctx.lineWidth = 6.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.bezierCurveTo(-18, -8 + tailWave1, -32, -18 + tailWave2, -45, -6 + tailWave1);
+                    ctx.stroke();
+
+                    // Black tail rings & tip
+                    ctx.strokeStyle = '#1b1715';
+                    ctx.lineWidth = 6.8;
+                    ctx.setLineDash([4, 7]);
+                    ctx.beginPath();
+                    ctx.moveTo(-10, -4 + tailWave1 * 0.3);
+                    ctx.bezierCurveTo(-18, -8 + tailWave1, -32, -18 + tailWave2, -45, -6 + tailWave1);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.restore();
+
+                    // --- 3. MUSCULAR TORSO & RIB CAGE WITH REALISTIC SHADING ---
+                    const coatGrad = ctx.createLinearGradient(0, -18, 0, 12);
+                    coatGrad.addColorStop(0, '#d95d08');
+                    coatGrad.addColorStop(0.55, '#f58220');
+                    coatGrad.addColorStop(1, '#fca34d');
+                    ctx.fillStyle = coatGrad;
+                    ctx.beginPath();
+                    // Back line with feline shoulder hump & flexible spine
+                    ctx.moveTo(-34, -6);
+                    ctx.bezierCurveTo(-16, -16 - spineFlex, 12, -17 - spineFlex, 32, -11);
+                    // Chest & lower abdomen
+                    ctx.bezierCurveTo(38, 2, 30, 12, 12, 11);
+                    ctx.bezierCurveTo(-8, 11, -24, 9, -34, 4);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Shoulder blade & hip muscle contour highlights
+                    ctx.fillStyle = 'rgba(255, 195, 130, 0.25)';
+                    ctx.beginPath();
+                    ctx.ellipse(20, -4, 10, 7, -0.2, 0, Math.PI * 2);
+                    ctx.ellipse(-20, -2, 11, 7, 0.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Creamy white underbelly fur
+                    ctx.fillStyle = '#fdf6ec';
+                    ctx.beginPath();
+                    ctx.moveTo(-26, 6);
+                    ctx.bezierCurveTo(-10, 12, 16, 12, 31, 4);
+                    ctx.bezierCurveTo(22, 7, -4, 8, -26, 6);
+                    ctx.fill();
+
+                    // --- 4. BENGAL TIGER STRIPES ON TORSO ---
+                    ctx.fillStyle = '#1d1815';
+                    const stripes = [
+                        [-24, -10, -21, 3, -18, -11],
+                        [-15, -13, -13, 5, -10, -13],
+                        [-6, -14, -4, 6, -1, -14],
+                        [4, -14, 6, 5, 9, -14],
+                        [14, -13, 15, 4, 19, -12],
+                        [23, -11, 23, 1, 27, -9]
+                    ];
+                    stripes.forEach(s => {
+                        ctx.beginPath();
+                        ctx.moveTo(s[0], s[1]);
+                        ctx.lineTo(s[2], s[3]);
+                        ctx.lineTo(s[4], s[5]);
+                        ctx.closePath();
+                        ctx.fill();
+                    });
+
+                    // --- 5. NEAR-SIDE LEGS (Bright Orange with Black Stripes & White Paws) ---
+                    this.drawLeg(ctx, -20, 4, phase, '#f27818', '#d9620b', true);         // Near Hind Leg
+                    this.drawLeg(ctx, 23, 4, phase + 0.35, '#f27818', '#d9620b', false);  // Near Front Leg
+
+                    // --- 6. NECK, HEAD, JAW & EXPRESSIVE FACE ---
+                    ctx.save();
+                    const headX = this.isDucking ? 36 : 33;
+                    const headY = this.isDucking ? -3 : -11;
+                    ctx.translate(headX, headY);
+                    ctx.rotate(this.isDucking ? 0.14 : -bodyPitch * 0.6);
+
+                    // Muscular Neck Ruff
+                    ctx.fillStyle = '#f27818';
+                    ctx.beginPath();
+                    ctx.ellipse(-4, 3, 13, 11, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // White Cheek Ruff with Fur Tufts
+                    ctx.fillStyle = '#fff9f0';
+                    ctx.beginPath();
+                    ctx.moveTo(-2, 1);
+                    ctx.lineTo(8, 5);
+                    ctx.lineTo(4, 10);
+                    ctx.lineTo(6, 12);
+                    ctx.lineTo(-1, 12);
+                    ctx.lineTo(-6, 9);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Cranium / Skull
+                    ctx.fillStyle = '#f58220';
+                    ctx.beginPath();
+                    ctx.ellipse(7, -1, 13, 10.5, 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Upper Muzzle & Snout
+                    ctx.fillStyle = '#f58220';
+                    ctx.beginPath();
+                    ctx.roundRect(12, -3, 12, 7, 3);
+                    ctx.fill();
+
+                    // White Whisker Pad
+                    ctx.fillStyle = '#fff9f0';
+                    ctx.beginPath();
+                    ctx.ellipse(18, 2.5, 6, 3.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Delicate White Whiskers
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                    ctx.lineWidth = 0.8;
+                    ctx.beginPath();
+                    ctx.moveTo(19, 2); ctx.lineTo(10, 4);
+                    ctx.moveTo(19, 3); ctx.lineTo(11, 7);
+                    ctx.stroke();
+
+                    // Lower Jaw (Slightly open panting/snarling during sprint)
+                    const jawOpen = currentState === STATE.PLAYING ? 2.8 + Math.sin(phase * 2) * 1.2 : 1;
+                    ctx.save();
+                    ctx.translate(11, 4);
+                    ctx.rotate(jawOpen * 0.08);
+                    ctx.fillStyle = '#f58220';
+                    ctx.beginPath();
+                    ctx.roundRect(0, 0, 11, 4.5, 2);
+                    ctx.fill();
+                    // Pink Tongue hint & Fang tooth
+                    ctx.fillStyle = '#e11d48';
+                    ctx.fillRect(2, 0, 5, 1.5);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.moveTo(7, 0);
+                    ctx.lineTo(8.5, -2.5);
+                    ctx.lineTo(9.5, 0);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // Pink/Black Tiger Nose
+                    ctx.fillStyle = '#d96b70';
+                    ctx.beginPath();
+                    ctx.arc(23.5, -1, 2.3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Fierce Golden-Amber Eye
+                    ctx.fillStyle = '#ffcc00';
+                    ctx.beginPath();
+                    ctx.ellipse(12, -3.5, 2.6, 1.8, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#111';
+                    ctx.beginPath();
+                    ctx.arc(12.5, -3.5, 1.1, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Facial Forehead & Cheek Stripes
+                    ctx.fillStyle = '#1d1815';
+                    ctx.fillRect(4, -9, 2.2, 4);
+                    ctx.fillRect(8, -10, 2.2, 4.5);
+                    ctx.beginPath();
+                    ctx.moveTo(2, 2);
+                    ctx.lineTo(7, 4);
+                    ctx.lineTo(3, 6);
+                    ctx.fill();
+
+                    // Rounded Tiger Ear with White Spot
+                    ctx.fillStyle = '#1d1815';
+                    ctx.beginPath();
+                    ctx.arc(-1, -10, 4.5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(-1.8, -10.5, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore(); // End Head
+                    ctx.restore(); // End Tiger
+                },
+
+                drawLeg(ctx, hipX, hipY, phase, upperColor, lowerColor, isHind) {
+                    // Realistic feline 2-segment inverse-like kinematics
+                    const swing = Math.sin(phase);
+                    const lift = Math.max(0, -Math.cos(phase));
+
+                    let thighAngle, kneeAngle;
+                    if (isHind) {
+                        thighAngle = swing * 0.72 + 0.15;
+                        kneeAngle = -0.55 - lift * 0.75 + Math.max(0, swing) * 0.35;
+                    } else {
+                        thighAngle = swing * 0.78 - 0.1;
+                        kneeAngle = 0.45 + lift * 0.85 - Math.max(0, -swing) * 0.3;
+                    }
+
+                    const upperLen = this.isDucking ? 10 : 13;
+                    const lowerLen = this.isDucking ? 10 : 13;
+
+                    ctx.save();
+                    ctx.translate(hipX, hipY);
+                    ctx.rotate(thighAngle);
+
+                    // Upper Thigh / Shoulder Muscle
+                    ctx.fillStyle = upperColor;
+                    ctx.beginPath();
+                    ctx.roundRect(-4.5, -2, 9, upperLen + 3, 4.5);
+                    ctx.fill();
+
+                    // Leg Stripe
+                    ctx.fillStyle = '#1d1815';
+                    ctx.fillRect(-4, 3, 6, 2.2);
+
+                    // Knee / Elbow Joint
+                    ctx.translate(0, upperLen);
+                    ctx.rotate(kneeAngle);
+
+                    // Lower Shin
+                    ctx.fillStyle = lowerColor;
+                    ctx.beginPath();
+                    ctx.roundRect(-3.2, -1, 6.4, lowerLen + 2, 3);
+                    ctx.fill();
+
+                    // White Tiger Paw
+                    ctx.fillStyle = '#fff8ee';
+                    ctx.beginPath();
+                    ctx.ellipse(2, lowerLen + 1, 5, 3.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+            };
+
+            // --- CHASING FOREST GUARD OFFICER (Pursuing on Left Side) ---
+            const forestOfficer = {
+                baseX: 48,
+                x: 48,
+                y: GROUND_Y,
+                runPhase: 0,
+                jumpOffset: 0,
+                vy: 0,
+                isJumping: false,
+
+                reset() {
+                    this.x = this.baseX;
+                    this.y = GROUND_Y;
+                    this.runPhase = 0;
+                    this.jumpOffset = 0;
+                    this.vy = 0;
+                    this.isJumping = false;
+                },
+
+                update(dt, obstacles) {
+                    // Faster rapid human sprint cadence
+                    this.runPhase += (gameSpeed * 0.072) * dt;
+
+                    // Dynamic chase distance: surges closer right after tiger jumps/ducks or at start
+                    let targetX = this.baseX + Math.sin(frameCount * 0.035) * 14;
+                    if (!tiger.isGrounded) targetX += 18; // Officer surges forward when tiger is airborne!
+                    if (currentState === STATE.GAMEOVER) {
+                        // Officer catches up right next to the tiger upon capture!
+                        targetX = tiger.x - 42;
+                    }
+                    this.x += (targetX - this.x) * 0.08 * dt;
+
+                    // Auto-hurdle obstacles so the pursuing officer realistically leaps over barriers too!
+                    if (!this.isJumping) {
+                        for (let obs of obstacles) {
+                            if (obs.type !== 'DRONE' && obs.type !== 'SIGNBOARD') {
+                                const dist = obs.x - this.x;
+                                if (dist > 15 && dist < 85) {
+                                    this.vy = -11.5;
+                                    this.isJumping = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (this.isJumping) {
+                        this.vy += 0.68 * dt;
+                        this.jumpOffset += this.vy * dt;
+                        if (this.jumpOffset >= 0) {
+                            this.jumpOffset = 0;
+                            this.vy = 0;
+                            this.isJumping = false;
+                        }
+                    }
+                },
+
+                draw(ctx) {
+                    ctx.save();
+                    const p = this.runPhase;
+                    const bob = this.isJumping ? 0 : Math.abs(Math.sin(p)) * -3.5;
+                    const baseY = this.y + this.jumpOffset + bob;
+
+                    // Ground shadow
+                    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+                    ctx.beginPath();
+                    ctx.ellipse(this.x, GROUND_Y + 2, 16, 4.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.translate(this.x, baseY - 36);
+                    // Forward sprint lean
+                    ctx.rotate(0.2);
+
+                    // --- 1. BACK ARM (Swinging with walkie-talkie) ---
+                    this.drawHumanArm(ctx, 0, -14, -Math.sin(p) * 0.9, '#b59257', false, true);
+
+                    // --- 2. BACK LEG (Khaki Trousers + Jungle Boot) ---
+                    this.drawHumanLeg(ctx, 0, 2, p + Math.PI, '#9e7d47');
+
+                    // --- 3. KHAKI FOREST OFFICER TORSO ---
+                    ctx.fillStyle = '#c8a464'; // Tamil Nadu Forest Dept Khaki
+                    ctx.beginPath();
+                    ctx.roundRect(-8, -18, 16, 22, 4);
+                    ctx.fill();
+
+                    // Uniform Shirt Collar & Chest Pocket
+                    ctx.fillStyle = '#b08d50';
+                    ctx.fillRect(1, -13, 5, 6);
+                    ctx.fillStyle = '#e2e8f0';
+                    ctx.beginPath();
+                    ctx.moveTo(-2, -18);
+                    ctx.lineTo(3, -18);
+                    ctx.lineTo(1, -14);
+                    ctx.fill();
+
+                    // Dark Brown Sam Browne Cross-Belt & Waist Belt
+                    ctx.strokeStyle = '#3e2723';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(-7, -17);
+                    ctx.lineTo(7, 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#3e2723';
+                    ctx.fillRect(-8.5, 0, 17, 4);
+                    // Brass Belt Buckle
+                    ctx.fillStyle = '#fbbf24';
+                    ctx.fillRect(2, 0, 4, 4);
+
+                    // Shoulder Epaulette (Green Forest Badge)
+                    ctx.fillStyle = '#1b4332';
+                    ctx.fillRect(-5, -18, 8, 3);
+
+                    // --- 4. FRONT LEG ---
+                    this.drawHumanLeg(ctx, 0, 2, p, '#c8a464');
+
+                    // --- 5. HEAD & FOREST RANGER PEAKED CAP ---
+                    ctx.save();
+                    ctx.translate(1, -25);
+                    ctx.rotate(-0.1);
+
+                    // Face / Head
+                    ctx.fillStyle = '#8d5524';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Determined Eye & Brow
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(2.5, -2, 2.2, 1.4);
+                    ctx.fillStyle = '#111111';
+                    ctx.fillRect(3.5, -2, 1.1, 1.4);
+
+                    // Determined Mustache
+                    ctx.fillStyle = '#1a1a1a';
+                    ctx.fillRect(2, 1.5, 4.5, 1.8);
+
+                    // Khaki Peaked Ranger Cap
+                    ctx.fillStyle = '#b59257';
+                    ctx.beginPath();
+                    ctx.ellipse(0, -5, 8.5, 3.8, -0.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    // Green Cap Band
+                    ctx.fillStyle = '#1b4332';
+                    ctx.fillRect(-6, -5.2, 12, 2);
+                    // Dark Visor Brim
+                    ctx.fillStyle = '#2b1d12';
+                    ctx.beginPath();
+                    ctx.moveTo(2, -4.5);
+                    ctx.lineTo(11.5, -3);
+                    ctx.lineTo(3, -2.5);
+                    ctx.closePath();
+                    ctx.fill();
+                    // Gold Forest Emblem on Cap
+                    ctx.fillStyle = '#facc15';
+                    ctx.beginPath();
+                    ctx.arc(4, -5.5, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // --- 6. FRONT ARM HOLDING TRANQUILIZER DART RIFLE ---
+                    this.drawHumanArm(ctx, 0, -14, Math.sin(p) * 0.7 - 0.35, '#c8a464', true, false);
+
+                    ctx.restore();
+                },
+
+                drawHumanLeg(ctx, hipX, hipY, phase, color) {
+                    const thigh = Math.sin(phase) * 0.85;
+                    const knee = Math.max(0, -Math.cos(phase)) * 1.15 + 0.15;
+
+                    ctx.save();
+                    ctx.translate(hipX, hipY);
+                    ctx.rotate(thigh);
+
+                    // Thigh
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.roundRect(-3.8, 0, 7.6, 15, 3.5);
+                    ctx.fill();
+
+                    // Knee
+                    ctx.translate(0, 14);
+                    ctx.rotate(knee);
+
+                    // Calf
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.roundRect(-3.2, 0, 6.4, 14, 3);
+                    ctx.fill();
+
+                    // Jungle Boot
+                    ctx.fillStyle = '#291d16';
+                    ctx.beginPath();
+                    ctx.roundRect(-3.5, 11, 9.5, 5.5, 2);
+                    ctx.fill();
+
+                    ctx.restore();
+                },
+
+                drawHumanArm(ctx, shX, shY, angle, color, hasEquipment, hasWalkie) {
+                    ctx.save();
+                    ctx.translate(shX, shY);
+                    ctx.rotate(angle);
+
+                    // Upper Sleeve
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.roundRect(-3, 0, 6, 11, 3);
+                    ctx.fill();
+
+                    // Forearm (Bent forward)
+                    ctx.translate(0, 10);
+                    ctx.rotate(-0.85);
+                    ctx.fillStyle = '#8d5524';
+                    ctx.beginPath();
+                    ctx.roundRect(-2.5, 0, 5, 10, 2.5);
+                    ctx.fill();
+
+                    // Tranquilizer Rifle held forward
+                    if (hasEquipment) {
+                        ctx.fillStyle = '#292524';
+                        ctx.fillRect(-2, 8, 22, 3.2);
+                        // Rifle Scope
+                        ctx.fillStyle = '#57534e';
+                        ctx.fillRect(3, 5.5, 8, 2.2);
+                        // Bright orange tranquilizer dart tip
+                        ctx.fillStyle = '#ff5500';
+                        ctx.fillRect(20, 8.5, 4, 2.2);
+                    }
+
+                    // Walkie-Talkie in off-hand
+                    if (hasWalkie) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(-1, 8, 4, 7);
+                        ctx.fillRect(0.5, 4, 1.2, 4);
+                    }
+
+                    ctx.restore();
+                }
+            };
+
+            // --- OBSTACLES SYSTEM (Biome-Specific & Chrome Dino Pacing) ---
+            let obstacles = [];
+            let spawnCooldown = 0;
+
+            const OBSTACLE_TYPES = [
+                // Ground Obstacles (Jump Over)
+                { type: 'ZOO_BARRICADE', w: 38, h: 44, y: GROUND_Y, minSpeed: 0, biome: [0, 1] },
+                { type: 'FALLEN_LOG', w: 54, h: 32, y: GROUND_Y, minSpeed: 0, biome: [0, 2] },
+                { type: 'MILESTONE', w: 28, h: 42, y: GROUND_Y, minSpeed: 0, biome: [1] },
+                { type: 'HAYSTACK', w: 48, h: 40, y: GROUND_Y, minSpeed: 0, biome: [2] },
+                { type: 'DOUBLE_BARRICADE', w: 66, h: 42, y: GROUND_Y, minSpeed: 8.5, biome: [0, 1, 2] },
+                // Aerial / High Obstacles (Duck Under OR High Jump)
+                { type: 'DRONE', w: 46, h: 24, y: GROUND_Y - 40, minSpeed: 8.2, biome: [0, 1, 2] },
+                { type: 'SIGNBOARD', w: 52, h: 28, y: GROUND_Y - 44, minSpeed: 9.0, biome: [1, 2] }
+            ];
+
+            function spawnObstacle() {
+                const eligible = OBSTACLE_TYPES.filter(o =>
+                    gameSpeed >= o.minSpeed && o.biome.includes(currentBiome)
+                );
+                const template = eligible[Math.floor(Math.random() * eligible.length)] || OBSTACLE_TYPES[0];
+
+                obstacles.push({
+                    type: template.type,
+                    x: LOGICAL_WIDTH + 30,
+                    y: template.y,
+                    w: template.w,
+                    h: template.h,
+                    animOffset: Math.random() * Math.PI * 2
+                });
+
+                // Chrome Dino gap formula: proportional to speed so every jump is physically solvable
+                const minGap = gameSpeed * 42 + 160;
+                const randomExtra = Math.random() * 190;
+                spawnCooldown = minGap + randomExtra;
+            }
+
+            function drawObstacle(ctx, obs) {
+                ctx.save();
+                ctx.translate(obs.x, obs.y);
+
+                switch (obs.type) {
+                    case 'ZOO_BARRICADE': {
+                        // Yellow & Black Forest Dept / Vandalur Zoo Steel Barricade
+                        ctx.fillStyle = '#1f2937';
+                        ctx.fillRect(4, -obs.h, 5, obs.h);
+                        ctx.fillRect(obs.w - 9, -obs.h, 5, obs.h);
+                        // Feet
+                        ctx.fillRect(0, -4, 13, 4);
+                        ctx.fillRect(obs.w - 13, -4, 13, 4);
+
+                        // Top & Bottom Warning Boards
+                        ctx.fillStyle = '#facc15';
+                        ctx.fillRect(0, -obs.h + 4, obs.w, 12);
+                        ctx.fillRect(0, -obs.h + 22, obs.w, 10);
+
+                        // Diagonal Black Hazard Stripes
+                        ctx.fillStyle = '#111827';
+                        for (let sx = 4; sx < obs.w - 4; sx += 10) {
+                            ctx.beginPath();
+                            ctx.moveTo(sx, -obs.h + 4);
+                            ctx.lineTo(sx + 5, -obs.h + 4);
+                            ctx.lineTo(sx + 2, -obs.h + 16);
+                            ctx.lineTo(sx - 3, -obs.h + 16);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                        break;
+                    }
+
+                    case 'DOUBLE_BARRICADE': {
+                        // Wide Roadblock Cones + Bar
+                        ctx.fillStyle = '#ea580c';
+                        [8, 33, 56].forEach(cx => {
+                            ctx.beginPath();
+                            ctx.moveTo(cx - 8, 0);
+                            ctx.lineTo(cx - 2, -36);
+                            ctx.lineTo(cx + 2, -36);
+                            ctx.lineTo(cx + 8, 0);
+                            ctx.closePath();
+                            ctx.fill();
+                            // White reflective band
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(cx - 4.5, -22, 9, 6);
+                            ctx.fillStyle = '#ea580c';
+                        });
+                        // Crossbar
+                        ctx.fillStyle = '#facc15';
+                        ctx.fillRect(2, -32, obs.w - 4, 6);
+                        break;
+                    }
+
+                    case 'FALLEN_LOG': {
+                        // Mossy Vandalur Forest Teak Log
+                        ctx.fillStyle = '#5c3a21';
+                        ctx.beginPath();
+                        ctx.roundRect(0, -obs.h, obs.w, obs.h, 10);
+                        ctx.fill();
+
+                        // Bark texture lines
+                        ctx.strokeStyle = '#3b2313';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(8, -22); ctx.lineTo(42, -22);
+                        ctx.moveTo(12, -12); ctx.lineTo(46, -12);
+                        ctx.stroke();
+
+                        // Cut wood rings on right end
+                        ctx.fillStyle = '#d4a373';
+                        ctx.beginPath();
+                        ctx.ellipse(obs.w - 8, -obs.h / 2, 7, obs.h / 2 - 2, 0, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Green forest moss patch on top
+                        ctx.fillStyle = '#4d7c0f';
+                        ctx.beginPath();
+                        ctx.ellipse(22, -obs.h + 2, 14, 4, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    }
+
+                    case 'MILESTONE': {
+                        // Authentic Indian Highway Milestone (Yellow Top, White Base - "VANDALUR")
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.beginPath();
+                        ctx.roundRect(0, -obs.h, obs.w, obs.h, [12, 12, 0, 0]);
+                        ctx.fill();
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        // Yellow NH/SH Crown
+                        ctx.fillStyle = '#eab308';
+                        ctx.beginPath();
+                        ctx.roundRect(0, -obs.h, obs.w, 16, [12, 12, 0, 0]);
+                        ctx.fill();
+
+                        // Distance Text
+                        ctx.fillStyle = '#0f172a';
+                        ctx.font = 'bold 8px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('NH32', obs.w / 2, -obs.h + 11);
+                        ctx.fillText('5 KM', obs.w / 2, -10);
+                        break;
+                    }
+
+                    case 'HAYSTACK': {
+                        // Rural Tamil Nadu Golden Paddy Haystack
+                        ctx.fillStyle = '#d97706';
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.quadraticCurveTo(obs.w / 2, -obs.h * 1.45, obs.w, 0);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // Straw highlights
+                        ctx.strokeStyle = '#fbbf24';
+                        ctx.lineWidth = 2;
+                        for (let i = 8; i < obs.w - 6; i += 8) {
+                            ctx.beginPath();
+                            ctx.moveTo(i, -4);
+                            ctx.lineTo(obs.w / 2, -obs.h + 6);
+                            ctx.stroke();
+                        }
+                        break;
+                    }
+
+                    case 'DRONE': {
+                        // Forest Surveillance Quadcopter Drone (Hovering at Tiger Head Height -> Duck!)
+                        const hover = Math.sin(frameCount * 0.18 + obs.animOffset) * 3;
+                        ctx.translate(0, hover);
+
+                        // Drone Body
+                        ctx.fillStyle = '#1e293b';
+                        ctx.beginPath();
+                        ctx.roundRect(10, -14, 26, 10, 4);
+                        ctx.fill();
+
+                        // Flashing Red/Blue Police Surveillance Beacon
+                        ctx.fillStyle = (Math.floor(frameCount / 6) % 2 === 0) ? '#ef4444' : '#3b82f6';
+                        ctx.beginPath();
+                        ctx.arc(23, -16, 3.5, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Camera Gimbal
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath();
+                        ctx.arc(18, -3, 4, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        // Spinning Rotor Blades
+                        const bladeW = 14 + Math.sin(frameCount * 1.5) * 6;
+                        ctx.strokeStyle = '#94a3b8';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(8 - bladeW / 2, -18);
+                        ctx.lineTo(8 + bladeW / 2, -18);
+                        ctx.moveTo(38 - bladeW / 2, -18);
+                        ctx.lineTo(38 + bladeW / 2, -18);
+                        ctx.stroke();
+                        break;
+                    }
+
+                    case 'SIGNBOARD': {
+                        // Low Hanging Rural / Highway Overhead Signboard (Duck under!)
+                        // Support Pole on far edge
+                        ctx.fillStyle = '#475569';
+                        ctx.fillRect(obs.w - 6, -obs.h, 5, 72);
+
+                        // Green Highway Directional Board
+                        ctx.fillStyle = '#15803d';
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.roundRect(0, -obs.h, obs.w, obs.h, 4);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = 'bold 8px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('VANDALUR', obs.w / 2, -obs.h + 11);
+                        ctx.fillText('← ZOO', obs.w / 2, -obs.h + 22);
+                        break;
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            // --- PARALLAX SCENERY LAYERS (Vandalur Zoo -> Road -> Rural Villages) ---
+            const clouds = [
+                { x: 140, y: 42, scale: 0.9 },
+                { x: 420, y: 30, scale: 1.15 },
+                { x: 740, y: 52, scale: 0.8 }
+            ];
+
+            const sceneryProps = [];
+            function initScenery() {
+                sceneryProps.length = 0;
+                for (let i = 0; i < 8; i++) {
+                    sceneryProps.push({
+                        x: i * 145 + Math.random() * 40,
+                        kind: i % 3,
+                        scale: 0.85 + Math.random() * 0.3
+                    });
+                }
+            }
+            initScenery();
+
+            function drawBackground(ctx) {
+                const b = BIOMES[currentBiome];
+
+                // 1. Sky Gradient
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+                skyGrad.addColorStop(0, b.skyTop);
+                skyGrad.addColorStop(1, b.skyBottom);
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, LOGICAL_WIDTH, GROUND_Y);
+
+                // 2. Warm Sun
+                ctx.fillStyle = b.sunColor;
+                ctx.beginPath();
+                ctx.arc(760, 58, 28, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 3. Drifting Clouds
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+                clouds.forEach(c => {
+                    if (currentState === STATE.PLAYING) {
+                        c.x -= gameSpeed * 0.08;
+                        if (c.x < -80) c.x = LOGICAL_WIDTH + 80;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(c.x, c.y, 16 * c.scale, 0, Math.PI * 2);
+                    ctx.arc(c.x + 15 * c.scale, c.y - 4 * c.scale, 20 * c.scale, 0, Math.PI * 2);
+                    ctx.arc(c.x + 32 * c.scale, c.y, 15 * c.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // 4. Distant Vandalur Hills / Ridge Silhouette
+                ctx.fillStyle = b.farHill;
+                ctx.beginPath();
+                ctx.moveTo(0, GROUND_Y);
+                for (let x = 0; x <= LOGICAL_WIDTH + 60; x += 60) {
+                    const hillOffset = (distanceTraveled * 0.08 + x) * 0.008;
+                    const y = GROUND_Y - 58 - Math.sin(hillOffset) * 24 - Math.cos(hillOffset * 2.1) * 12;
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(LOGICAL_WIDTH, GROUND_Y);
+                ctx.closePath();
+                ctx.fill();
+
+                // 5. Midground Biome Landmarks (Zoo Arch/Trees -> Vandalur Road Lamps -> Rural Huts & Palms)
+                sceneryProps.forEach(prop => {
+                    if (currentState === STATE.PLAYING) {
+                        prop.x -= gameSpeed * 0.42;
+                        if (prop.x < -120) {
+                            prop.x = LOGICAL_WIDTH + 100 + Math.random() * 40;
+                        }
+                    }
+
+                    ctx.save();
+                    ctx.translate(prop.x, GROUND_Y);
+                    ctx.scale(prop.scale, prop.scale);
+
+                    if (currentBiome === 0) {
+                        // BIOME 0: VANDALUR ZOO FOREST (Dense Trees + Zoo Perimeter Fence)
+                        if (prop.kind === 0) {
+                            // Vandalur Zoo Entrance / Watchtower Silhouette
+                            ctx.fillStyle = '#3f6212';
+                            ctx.fillRect(-18, -78, 36, 78);
+                            ctx.fillStyle = '#713f12';
+                            ctx.beginPath();
+                            ctx.moveTo(-26, -78);
+                            ctx.lineTo(0, -102);
+                            ctx.lineTo(26, -78);
+                            ctx.closePath();
+                            ctx.fill();
+                        } else {
+                            // Lush Banyan / Neem Forest Tree
+                            ctx.fillStyle = '#4a3219';
+                            ctx.fillRect(-5, -48, 10, 48);
+                            ctx.fillStyle = b.midTree;
+                            ctx.beginPath();
+                            ctx.arc(0, -62, 26, 0, Math.PI * 2);
+                            ctx.arc(-18, -50, 18, 0, Math.PI * 2);
+                            ctx.arc(18, -50, 18, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else if (currentBiome === 1) {
+                        // BIOME 1: VANDALUR - KELAMBAKKAM HIGHWAY (Streetlights, Bus Stop & Trees)
+                        if (prop.kind === 0) {
+                            // Highway Streetlight Pole
+                            ctx.strokeStyle = '#475569';
+                            ctx.lineWidth = 3.5;
+                            ctx.beginPath();
+                            ctx.moveTo(0, 0);
+                            ctx.lineTo(0, -92);
+                            ctx.lineTo(18, -96);
+                            ctx.stroke();
+                            ctx.fillStyle = '#fef08a';
+                            ctx.fillRect(12, -96, 8, 3);
+                        } else if (prop.kind === 1) {
+                            // MTC Bus Shelter Silhouette
+                            ctx.fillStyle = '#64748b';
+                            ctx.fillRect(-26, -42, 4, 42);
+                            ctx.fillRect(22, -42, 4, 42);
+                            ctx.fillStyle = '#0284c7';
+                            ctx.fillRect(-30, -48, 60, 8);
+                        } else {
+                            // Roadside Avenue Tree
+                            ctx.fillStyle = '#5c4033';
+                            ctx.fillRect(-4, -44, 8, 44);
+                            ctx.fillStyle = '#2e6f40';
+                            ctx.beginPath();
+                            ctx.arc(0, -54, 21, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else {
+                        // BIOME 2: RURAL AREAS (Thatched Village Huts, Coconut Palms & Temple Gopuram)
+                        if (prop.kind === 0) {
+                            // Tamil Nadu Rural Thatched Hut
+                            ctx.fillStyle = '#e7d8c9';
+                            ctx.fillRect(-24, -34, 48, 34);
+                            ctx.fillStyle = '#6f4e37';
+                            ctx.fillRect(-5, -22, 10, 22);
+                            // Thatched Roof
+                            ctx.fillStyle = '#a47148';
+                            ctx.beginPath();
+                            ctx.moveTo(-32, -34);
+                            ctx.lineTo(0, -56);
+                            ctx.lineTo(32, -34);
+                            ctx.closePath();
+                            ctx.fill();
+                        } else {
+                            // Swaying Coconut Palm Tree
+                            ctx.strokeStyle = '#6f4e37';
+                            ctx.lineWidth = 5;
+                            ctx.beginPath();
+                            ctx.moveTo(0, 0);
+                            ctx.quadraticCurveTo(8, -42, 2, -82);
+                            ctx.stroke();
+
+                            // Palm Fronds
+                            ctx.fillStyle = '#386641';
+                            for (let a = 0; a < 5; a++) {
+                                ctx.save();
+                                ctx.translate(2, -82);
+                                ctx.rotate(-0.6 + a * 0.35);
+                                ctx.beginPath();
+                                ctx.ellipse(14, 0, 16, 4, 0.2, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.restore();
+                            }
+                        }
+                    }
+                    ctx.restore();
+                });
+
+                // 6. Ground / Road Surface
+                ctx.fillStyle = b.groundMain;
+                ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, LOGICAL_HEIGHT - GROUND_Y);
+
+                // Top Crust / Asphalt Curb
+                ctx.fillStyle = b.groundTop;
+                ctx.fillRect(0, GROUND_Y, LOGICAL_WIDTH, 8);
+
+                // Moving Ground Texture / Highway Dashes
+                const dashSpacing = currentBiome === 1 ? 75 : 48;
+                const offset = (distanceTraveled * 1.0) % dashSpacing;
+                ctx.fillStyle = b.roadStripe;
+                for (let x = -offset; x < LOGICAL_WIDTH; x += dashSpacing) {
+                    if (currentBiome === 1) {
+                        // Highway Road Markings
+                        ctx.fillRect(x, GROUND_Y + 18, 34, 4);
+                    } else {
+                        // Forest / Village Dirt Pebbles & Tufts
+                        ctx.fillRect(x, GROUND_Y + 14, 14, 3);
+                        ctx.fillRect(x + 22, GROUND_Y + 26, 8, 3);
+                    }
+                }
+            }
+
+            // --- COLLISION DETECTION ---
+            function checkCollision(a, b) {
+                return (
+                    a.x < b.x + b.w &&
+                    a.x + a.w > b.x &&
+                    a.y < b.y + b.h &&
+                    a.y + a.h > b.y
+                );
+            }
+
+            // --- GAME LIFECYCLE FUNCTIONS ---
+            function startGame() {
+                // Require player name once before first start (saved for session until refresh)
+                if (!sessionPlayerName) {
+                    const typed = playerNameInput ? playerNameInput.value.trim() : '';
+                    if (!typed) {
+                        if (playerNameInput) {
+                            playerNameInput.focus();
+                            playerNameInput.style.borderColor = '#ef4444';
+                            setTimeout(() => { playerNameInput.style.borderColor = '#ffb703'; }, 500);
+                        }
+                        return;
+                    }
+                    sessionPlayerName = typed.toUpperCase().slice(0, 12);
+                    if (nameEntryBox) nameEntryBox.style.display = 'none';
+                    if (startSubText) {
+                        startSubText.textContent = `Runner: ${sessionPlayerName} — Leap over obstacles & outrun the Vandalur Forest Rangers!`;
+                    }
+                }
+
+                SoundFX.init();
+                currentState = STATE.PLAYING;
+                score = 0;
+                distanceTraveled = 0;
+                lastMilestone = 0;
+                gameSpeed = INITIAL_SPEED;
+                currentBiome = 0;
+                obstacles = [];
+                particles.length = 0;
+                spawnCooldown = 120;
+
+                tiger.reset();
+                forestOfficer.reset();
+
+                updateZoneUI();
+                startOverlay.classList.add('hidden');
+                gameOverOverlay.classList.add('hidden');
+            }
+
+            function triggerGameOver() {
+                currentState = STATE.GAMEOVER;
+                screenShake = 12;
+                SoundFX.playCrash();
+
+                const finalInt = Math.floor(score);
+                const isNewAllTimeRecord = recordNewScore(sessionPlayerName, finalInt, true);
+
+                updateScoreUI();
+                if (newRecordBanner) {
+                    newRecordBanner.textContent = isNewAllTimeRecord
+                        ? `🎉 NEW #1 RECORD BY ${sessionPlayerName}!`
+                        : '';
+                }
+                finalStats.textContent = `${sessionPlayerName} Escaped: ${finalInt}m  |  Top Record: ${highScore}m`;
+                gameOverOverlay.classList.remove('hidden');
+            }
+
+            function updateZoneUI() {
+                const b = BIOMES[currentBiome];
+                zoneBadge.textContent = b.name;
+                zoneBadge.style.background = b.badgeColor;
+            }
+
+            function updateScoreUI() {
+                const s = String(Math.floor(score)).padStart(5, '0');
+                const hi = String(highScore).padStart(5, '0');
+                scoreDisplay.textContent = s;
+                hiScoreDisplay.textContent = `HI ${hi}`;
+            }
+
+            // --- MAIN UPDATE LOOP ---
+            function update(dt) {
+                frameCount++;
+
+                if (screenShake > 0) {
+                    screenShake = Math.max(0, screenShake - 0.8 * dt);
+                }
+
+                if (currentState === STATE.IDLE) {
+                    // Demo idle animation on start screen
+                    tiger.runPhase += 0.14 * dt;
+                    forestOfficer.runPhase += 0.18 * dt;
+                    updateScoreUI();
+                    return;
+                }
+
+                if (currentState === STATE.GAMEOVER) {
+                    // Officer catches up to the halted tiger
+                    forestOfficer.update(dt, obstacles);
+                    return;
+                }
+                // Active Gameplay: Smooth linear speed progression from slow start
+                const deltaSeconds = dt / 60;
+                gameSpeed = Math.min(MAX_SPEED, gameSpeed + LINEAR_ACCEL_PER_SEC * deltaSeconds);
+                distanceTraveled += gameSpeed * dt;
+                score += (gameSpeed * 0.032) * dt;
+
+                // Biome Progression every 350 meters (Zoo -> Vandalur Road -> Rural Villages -> Loop)
+                const biomeIndex = Math.floor(score / 350) % BIOMES.length;
+                if (biomeIndex !== currentBiome) {
+                    currentBiome = biomeIndex;
+                    updateZoneUI();
+                }
+
+                // 100m Milestone Chime (Classic Chrome Dino feature)
+                const currentHundred = Math.floor(score / 100);
+                if (currentHundred > lastMilestone) {
+                    lastMilestone = currentHundred;
+                    SoundFX.playMilestone();
+                }
+
+                updateScoreUI();
+
+                // Update Tiger & Officer
+                tiger.update(dt);
+                forestOfficer.update(dt, obstacles);
+
+                // Spawn & Update Obstacles
+                spawnCooldown -= gameSpeed * dt;
+                if (spawnCooldown <= 0) {
+                    spawnObstacle();
+                }
+
+                const tigerBox = tiger.getHitbox();
+
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    const obs = obstacles[i];
+                    obs.x -= gameSpeed * dt;
+
+                    // Forgiving Obstacle Hitbox
+                    const obsBox = {
+                        x: obs.x + 4,
+                        y: obs.y - obs.h + 4,
+                        w: obs.w - 8,
+                        h: obs.h - 6
+                    };
+
+                    if (checkCollision(tigerBox, obsBox)) {
+                        triggerGameOver();
+                        return;
+                    }
+
+                    if (obs.x + obs.w < -60) {
+                        obstacles.splice(i, 1);
+                    }
+                }
+
+                // Update Dust Particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.alpha -= 0.025 * dt;
+                    if (p.alpha <= 0) particles.splice(i, 1);
+                }
+            }
+
+            // --- MAIN RENDER LOOP ---
+            function render() {
+                ctx.save();
+
+                // Apply subtle impact screen shake on capture
+                if (screenShake > 0) {
+                    const sx = (Math.random() - 0.5) * screenShake;
+                    const sy = (Math.random() - 0.5) * screenShake;
+                    ctx.translate(sx, sy);
+                }
+
+                // 1. Parallax Scenery & Ground
+                drawBackground(ctx);
+
+                // 2. Dust Particles
+                particles.forEach(p => {
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.max(0, p.alpha);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+
+                // 3. Obstacles
+                obstacles.forEach(obs => drawObstacle(ctx, obs));
+
+                // 4. Pursuing Forest Officer
+                forestOfficer.draw(ctx);
+
+                // 5. Player Tiger
+                tiger.draw(ctx);
+
+                // Tension proximity indicator when officer is close
+                const gap = tiger.x - forestOfficer.x;
+                if (currentState === STATE.PLAYING && gap < 125) {
+                    ctx.fillStyle = 'rgba(220, 38, 38, 0.85)';
+                    ctx.font = 'bold 11px Rajdhani, sans-serif';
+                    ctx.fillText('! RANGER CLOSE !', forestOfficer.x - 32, forestOfficer.y - 68);
+                }
+
+                ctx.restore();
+            }
+
+            // --- ANIMATION FRAME DRIVER ---
+            function gameLoop(timestamp) {
+                if (!lastTime) lastTime = timestamp;
+                const rawDt = (timestamp - lastTime) / (1000 / 60);
+                lastTime = timestamp;
+                // Clamp delta time to prevent tab-switch tunneling
+                const dt = Math.min(rawDt, 2.5);
+
+                update(dt);
+                render();
+                requestAnimationFrame(gameLoop);
+            }
+
+            // --- RESPONSIVE CANVAS SIZING ---
+            function resizeCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = LOGICAL_WIDTH * dpr;
+                canvas.height = LOGICAL_HEIGHT * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // --- INPUT HANDLERS (Keyboard, Mouse, Touch) ---
+            function handleJumpAction(e) {
+                if (e && e.cancelable) e.preventDefault();
+                if (currentState === STATE.IDLE || currentState === STATE.GAMEOVER) {
+                    startGame();
+                } else if (currentState === STATE.PLAYING) {
+                    tiger.jump();
+                }
+            }
+
+            function handleDuckStart(e) {
+                if (e && e.cancelable) e.preventDefault();
+                btnDuck.classList.add('active');
+                if (currentState === STATE.PLAYING) {
+                    tiger.setDuck(true);
+                }
+            }
+
+            function handleDuckEnd(e) {
+                if (e && e.cancelable) e.preventDefault();
+                btnDuck.classList.remove('active');
+                tiger.setDuck(false);
+            }
+
+            window.addEventListener('keydown', (e) => {
+                // Allow typing spaces/letters inside the player name input without triggering jump
+                if (document.activeElement === playerNameInput) {
+                    if (e.code === 'Enter') {
+                        e.preventDefault();
+                        startGame();
+                    }
+                    return;
+                }
+
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                    handleJumpAction(e);
+                } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                    handleDuckStart(e);
+                }
+            });
+
+            window.addEventListener('keyup', (e) => {
+                if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                    handleDuckEnd(e);
+                }
+            });
+
+            // Canvas Tap / Swipe Controls for Mobile
+            let touchStartY = 0;
+            gameContainer.addEventListener('touchstart', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                touchStartY = e.touches[0].clientY;
+                if (currentState === STATE.PLAYING) {
+                    tiger.jump();
+                }
+            }, { passive: true });
+
+            gameContainer.addEventListener('touchmove', (e) => {
+                if (currentState !== STATE.PLAYING) return;
+                const dy = e.touches[0].clientY - touchStartY;
+                if (dy > 28) {
+                    tiger.setDuck(true);
+                }
+            }, { passive: true });
+
+            gameContainer.addEventListener('touchend', () => {
+                tiger.setDuck(false);
+            });
+
+            gameContainer.addEventListener('mousedown', (e) => {
+                if (e.target.tagName === 'BUTTON') return;
+                if (currentState === STATE.PLAYING) {
+                    tiger.jump();
+                }
+            });
+
+            // External UI Buttons
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+
+            btnJump.addEventListener('mousedown', handleJumpAction);
+            btnJump.addEventListener('touchstart', handleJumpAction, { passive: false });
+
+            btnDuck.addEventListener('mousedown', handleDuckStart);
+            btnDuck.addEventListener('mouseup', handleDuckEnd);
+            btnDuck.addEventListener('mouseleave', handleDuckEnd);
+            btnDuck.addEventListener('touchstart', handleDuckStart, { passive: false });
+            btnDuck.addEventListener('touchend', handleDuckEnd, { passive: false });
+
+            btnSound.addEventListener('click', () => {
+                SoundFX.enabled = !SoundFX.enabled;
+                soundIcon.textContent = SoundFX.enabled ? '🔊 SFX ON' : '🔇 SFX OFF';
+            });
+
+            // Start Render Loop on Window Load
+            window.onload = function () {
+                renderLeaderboard();
+                updateScoreUI();
+                if (playerNameInput) playerNameInput.focus();
+                requestAnimationFrame(gameLoop);
+            };
+        })();
+    </script>
+</body>
+</html>
